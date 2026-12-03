@@ -140,6 +140,22 @@ outcome before reporting success. See the [tool reference](https://github.com/sp
 To run the same script from a terminal, save it as `example.py` and run
 `terminal-commander code run example.py`.
 
+### Wait for jobs and signals
+
+| What you need | Operation | What to check |
+| --- | --- | --- |
+| Start a job and wait briefly for exit | `run_and_watch(wait_until="exit")` | Use `complete` and the receipt. If the wait expires, keep the existing IDs. |
+| Wait for one existing job or a matching signal | `bucket_wait` with that job's bucket and cursor. Use `wake_mode="match"` to ignore unrelated appends. | Carry forward `next_cursor`. Once pending events are delivered, `wake_reason="exit"` includes `job_exit` with the job's state and exit code. |
+| Wait for any of several existing jobs | `subscription_open(sources={"kind": "jobs", "jobs": job_ids})`, then `subscription_pull` using the returned subscription ID. | Inspect terminal entries in `liveness`. A successful exit can also emit `command_exited`. Keep the same subscription between pulls and close it with `subscription_close` when done. |
+| Check the result without waiting | `command_status` with the original job ID. | Use the terminal state, exit code, and outcome trust. |
+
+Each `code_execute` call has a 120-second default budget. You can set its
+`timeout_ms` up to 300,000 ms if the harness also allows the longer call.
+`run_and_watch` waits up to 60 seconds and each `subscription_pull` waits up
+to 8 seconds. `bucket_wait` has a daemon policy ceiling. These waits also
+fit within the remaining Code Mode budget. A timeout ends the wait, so
+continue with the same job, cursor, or subscription.
+
 ## What you can do
 
 | Task | Where to start |
