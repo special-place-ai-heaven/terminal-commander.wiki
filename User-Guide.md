@@ -156,6 +156,10 @@ to 8 seconds. `bucket_wait` has a daemon policy ceiling. These waits also
 fit within the remaining Code Mode budget. A timeout ends the wait, so
 continue with the same job, cursor, or subscription.
 
+For a job that failed before you subscribed, a pull can return an empty
+`events` list and still report `liveness.state="failed"` with the exit code.
+Check liveness even when there are no events.
+
 ## What you can do
 
 | Task | Where to start |
